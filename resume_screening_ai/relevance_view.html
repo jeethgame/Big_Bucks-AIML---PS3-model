@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Resume vs JD Relevance</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --card: #111927;
+      --accent: #22c55e;
+      --accent-soft: #bbf7d0;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --border: #1f2937;
+      --warn: #f97316;
+      --shadow: 0 10px 40px rgba(0,0,0,0.35);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Space Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      background: radial-gradient(circle at 20% 20%, rgba(34,197,94,0.08), transparent 25%),
+                  radial-gradient(circle at 80% 10%, rgba(14,165,233,0.1), transparent 22%),
+                  var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    header {
+      padding: 28px 28px 12px;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+      letter-spacing: -0.02em;
+    }
+    .sub {
+      color: var(--muted);
+      margin: 0;
+      font-size: 15px;
+    }
+    .wrap {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 0 16px 32px;
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+    .row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+      margin: 12px 0 8px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .label {
+      text-transform: uppercase;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .value {
+      font-size: 24px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+    }
+    .table th, .table td {
+      padding: 12px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      font-size: 14px;
+    }
+    .table th { color: var(--muted); font-weight: 500; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(34,197,94,0.12);
+      color: var(--accent);
+      border: 1px solid rgba(34,197,94,0.25);
+    }
+    .pill {
+      padding: 4px 8px;
+      border-radius: 10px;
+      background: rgba(148,163,184,0.15);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .warn { color: var(--warn); }
+    .bar {
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(148,163,184,0.18);
+      overflow: hidden;
+    }
+    .bar > span {
+      display: block;
+      height: 100%;
+      background: linear-gradient(90deg, #22c55e, #0ea5e9);
+    }
+    @media (max-width: 640px) {
+      h1 { font-size: 24px; }
+      .value { font-size: 20px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="wrap">
+    <h1>Resume vs JD Relevance</h1>
+    <p class="sub">Per-candidate breakdown of textual similarity, skill alignment, and final score.</p>
+  </header>
+
+  <main class="wrap">
+    <section class="panel" id="summary"></section>
+    <section class="panel" style="margin-top: 14px;">
+      <table class="table" id="table">
+        <thead>
+          <tr>
+            <th>Candidate</th>
+            <th>TF-IDF Similarity</th>
+            <th>Skill Match</th>
+            <th>Experience</th>
+            <th>Education</th>
+            <th>Semantic</th>
+            <th>Final Score</th>
+            <th>Mode</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script>
+    // Example data; replace with real outputs if desired.
+    const candidates = [
+      {
+        name: "Jane Doe",
+        similarity: 0.73,
+        skill_pct: 0.82,
+        exp_score: 0.90,
+        edu_score: 1.0,
+        semantic: 0.76,
+        final_score: 0.78,
+        used_ranker: true,
+      },
+      {
+        name: "Sam Patel",
+        similarity: 0.61,
+        skill_pct: 0.64,
+        exp_score: 0.70,
+        edu_score: 0.5,
+        semantic: 0.58,
+        final_score: 0.62,
+        used_ranker: false,
+      },
+    ];
+
+    function pct(x) { return `${(x * 100).toFixed(1)}%`; }
+    function modeBadge(used) { return used ? 'ML ranker' : 'Heuristic'; }
+
+    function renderSummary(data) {
+      if (!data.length) return;
+      const best = [...data].sort((a,b)=>b.final_score-a.final_score)[0];
+      const avg = (key) => data.reduce((s,d)=>s+d[key],0) / data.length;
+      const summary = document.getElementById('summary');
+      summary.innerHTML = `
+        <div class="row">
+          <div class="card">
+            <div class="label">Top candidate</div>
+            <div class="value">${best.name}</div>
+            <div class="pill" style="margin-top:6px;">Final: ${pct(best.final_score)}</div>
+          </div>
+          <div class="card">
+            <div class="label">Avg similarity</div>
+            <div class="value">${pct(avg('similarity'))}</div>
+            <div class="bar" style="margin-top:8px;"><span style="width:${avg('similarity')*100}%;"></span></div>
+          </div>
+          <div class="card">
+            <div class="label">Avg skill match</div>
+            <div class="value">${pct(avg('skill_pct'))}</div>
+            <div class="bar" style="margin-top:8px;"><span style="width:${avg('skill_pct')*100}%;"></span></div>
+          </div>
+          <div class="card">
+            <div class="label">Using ML ranker</div>
+            <div class="value">${data.filter(d=>d.used_ranker).length} of ${data.length}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTable(data) {
+      const tbody = document.querySelector('#table tbody');
+      tbody.innerHTML = '';
+      data.forEach(d => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${d.name}</td>
+          <td>${pct(d.similarity)}</td>
+          <td>${pct(d.skill_pct)} <span class="pill">skills</span></td>
+          <td>${pct(d.exp_score)}</td>
+          <td>${pct(d.edu_score)}</td>
+          <td>${pct(d.semantic)}</td>
+          <td><span class="badge">${pct(d.final_score)}</span></td>
+          <td>${modeBadge(d.used_ranker)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    renderSummary(candidates);
+    renderTable(candidates);
+  </script>
+</body>
+</html>
